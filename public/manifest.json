@@ -1,0 +1,22 @@
+{
+  "name": "Waymo Taxi",
+  "short_name": "Waymo",
+  "start_url": "https://waymotaxi.com/",
+  "display": "standalone",
+  "background_color": "#4f46e5",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "description": "Waymo Taxi - Financial management app",
+  "categories": ["finance", "investment"]
+}

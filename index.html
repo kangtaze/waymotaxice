@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Waymo</title>
+    <!-- Favicon and App Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" /><link rel="icon" type="image/png" sizes="16x16" href="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" />
+    <link rel="apple-touch-icon" sizes="180x180" href="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" />
+    <link rel="apple-touch-icon" sizes="167x167" href="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" />
+    <link rel="apple-touch-icon" sizes="152x152" href="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" />
+    
+    <!-- Web App Manifest for better home screen experience -->
+    <link rel="manifest" href="https://waymotaxi.com/manifest.json" />
+    
+    <!-- PWA specific meta tags -->
+    <meta name="theme-color" content="#8B5CF6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Waymo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    
+    <!-- Install banner configuration -->
+    <meta name="description" content="Waymo Taxi Investment Platform - Grow your money with smart investments" />
+    
+    <!-- Open Graph / Social Media Meta Tags -->
+    <meta property="og:title" content="Waymo Taxi Investment Platform" />
+    <meta property="og:description" content="Grow your money with smart investments in the future of transportation" />
+    <meta property="og:image" content="https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db" />
+    <meta property="og:type" content="website" />
+    
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      crossorigin="anonymous"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Service Worker registration with enhanced PWA capabilities -->
+    <script>
+      // 全局变量存储安装提示事件
+      let deferredPrompt;
+      let installAttempts = 0;
+      const MAX_INSTALL_ATTEMPTS = 3;
+      
+      // 检测是否是移动设备
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      
+      // 检测是否是独立应用模式
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || 
+                          window.navigator.standalone === true;
+      
+      // 初始化函数
+      function initPWA() {
+        console.log('PWA: Initializing...');
+        console.log('PWA: Is mobile device:', isMobile);
+        console.log('PWA: Is standalone mode:', isStandalone);
+        
+        // 注册Service Worker
+        registerServiceWorker();
+        
+        // 监听安装提示事件
+        setupInstallPromptListener();
+        
+        // 监听应用安装完成事件
+        window.addEventListener('appinstalled', () => {
+          console.log('PWA: App was successfully installed');
+          // 存储安装状态到本地存储
+          localStorage.setItem('waymo_app_installed', 'true');
+          // 显示安装成功的视觉反馈
+          showInstallSuccessNotification();
+        });
+        
+        // 检查应用是否已安装
+        checkIfAppIsInstalled();
+        
+        // 如果是移动设备且不是独立模式，在一段时间后提示用户安装
+        if (isMobile && !isStandalone) {
+          setTimeout(() => {
+            promptUserToInstall();
+          }, 15000); // 15秒后提示
+        }
+      }
+      
+      // 注册Service Worker
+      function registerServiceWorker() {
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(registration => {
+                console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                
+                // 监听Service Worker消息
+                registration.addEventListener('message', (event) => {
+                  console.log('PWA: Message from Service Worker:', event.data);
+                  if (event.data && event.data.type === 'INSTALL_PROMPT_AVAILABLE') {
+                    // 当Service Worker通知安装提示可用时
+                    console.log('PWA: Install prompt is available');
+                  }
+                });
+                
+                // 检查是否有更新的Service Worker等待激活
+                if (registration.waiting) {
+                  console.log('PWA: New Service Worker is waiting to be activated');
+                  // 可以在这里提示用户刷新页面以获取更新
+                }
+                
+                // 监听Service Worker更新
+                registration.addEventListener('updatefound', () => {
+                  console.log('PWA: New Service Worker found');
+                  const newWorker = registration.installing;
+                  if (newWorker) {
+                    newWorker.addEventListener('statechange', () => {
+                      if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                        console.log('PWA: New Service Worker is ready to be activated');
+                        // 可以在这里提示用户刷新页面以获取更新
+                      }
+                    });
+                  }
+                });
+              })
+              .catch(error => {
+                console.error('ServiceWorker registration failed: ', error);
+                // 重试注册
+                setTimeout(() => {
+                  console.log('PWA: Retrying Service Worker registration...');
+                  registerServiceWorker();
+                }, 5000);
+              });
+          });
+        } else {
+          console.log('PWA: Service Worker is not supported');
+        }
+      }
+      
+      // 设置安装提示监听器
+      function setupInstallPromptListener() {
+        window.addEventListener('beforeinstallprompt', (e) => {
+          // 阻止浏览器默认的安装提示
+          e.preventDefault();
+          // 存储事件以便稍后使用
+          deferredPrompt = e;
+          console.log('PWA: Before install prompt event captured');
+          
+          // 通知应用安装提示已可用
+          if (window.promptInstallCallback) {
+            window.promptInstallCallback();
+          }
+        });
+      }
+      
+      // 提示用户安装应用
+      function promptUserToInstall() {
+        // 检查是否已经提示过多次
+        if (installAttempts >= MAX_INSTALL_ATTEMPTS) {
+          console.log('PWA: Maximum install attempts reached');
+          return;
+        }
+        
+        // 检查是否已经安装
+        if (localStorage.getItem('waymo_app_installed') === 'true') {
+          console.log('PWA: App is already installed');
+          return;
+        }
+        
+        // 检查是否在独立模式
+        if (isStandalone) {
+          console.log('PWA: Already in standalone mode');
+          return;
+        }
+        
+        // 如果有deferredPrompt，则使用它
+        if (deferredPrompt) {
+          console.log('PWA: Showing install prompt to user');
+          installAttempts++;
+          
+          // 存储尝试次数
+          localStorage.setItem('waymo_install_attempts', installAttempts.toString());
+          
+          // 显示安装提示
+          deferredPrompt.prompt();
+          
+          // 等待用户选择
+          deferredPrompt.userChoice.then((choiceResult) => {
+            console.log('PWA: User choice outcome:', choiceResult.outcome);
+            if (choiceResult.outcome === 'accepted') {
+              console.log('PWA: User accepted the install prompt');
+              localStorage.setItem('waymo_app_installed', 'true');
+            } else {
+              console.log('PWA: User dismissed the install prompt');
+              // 可以在这里提供手动安装指南
+            }
+            // 重置deferredPrompt
+            deferredPrompt = null;
+          });
+        } else {
+          console.log('PWA: Install prompt not available, will try again later');
+          // 稍后再试
+          setTimeout(() => {
+            promptUserToInstall();
+          }, 30000); // 30秒后再试
+        }
+      }
+      
+      // 检查应用是否已安装
+      function checkIfAppIsInstalled() {
+        if (localStorage.getItem('waymo_app_installed') === 'true') {
+          console.log('PWA: App previously installed according to localStorage');
+        }
+        
+        if (isStandalone) {
+          console.log('PWA: App is running in standalone mode');
+          localStorage.setItem('waymo_app_installed', 'true');
+        }
+      }
+      
+      // 显示安装成功通知
+      function showInstallSuccessNotification() {
+        // 这里可以显示一个通知或其他视觉反馈
+        console.log('PWA: Showing install success notification');
+        // 可以使用自定义的UI组件或浏览器的Notification API
+      }
+      
+      // 暴露方法给应用使用
+      window.promptUserToInstall = promptUserToInstall;
+      window.isStandalone = isStandalone;
+      
+      // 启动PWA初始化
+      initPWA();
+    </script>
+    
+    <!-- Manifest JSON inline to ensure it's available even if external file fails -->
+    <script id="app-manifest" type="application/json">
+      {
+        "name": "Waymo Taxi",
+        "short_name": "Waymo",
+        "description": "Waymo Taxi Investment Platform - Grow your money with smart investments",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#8B5CF6",
+        "theme_color": "#8B5CF6",
+        "orientation": "portrait-primary",
+        "prefer_related_applications": false,
+        "scope": "/",
+        "icons": [
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "48x48",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "72x72",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "96x96",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "128x128",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "144x144",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "152x152",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "384x384",
+            "type": "image/png",
+            "purpose": "any maskable"
+          },
+          {
+            "src": "https://space-static.coze.site/coze_space/7554726864242950426/upload/zzz_384x159.png?sign=1761664879-d973f137b3-0-4fbc5e182a7b0e33575e530559ddc69a35184a512e348a24a4bcdc7c763832db",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+          }
+        ]
+      }
+    </script>
+  </body>
+</html>
